@@ -89,9 +89,17 @@ export class UsersService {
       if (exists) throw new ConflictException('Email already in use');
     }
 
-    if (user.role === 'admin' && (data.isActive === false || (data.role && data.role !== 'admin'))) {
-      const admins = await this.userRepo.count({ where: { role: 'admin', isActive: true } });
-      if (admins <= 1) throw new BadRequestException('The last admin cannot be disabled or demoted');
+    if (
+      user.role === 'admin' &&
+      (data.isActive === false || (data.role && data.role !== 'admin'))
+    ) {
+      const admins = await this.userRepo.count({
+        where: { role: 'admin', isActive: true },
+      });
+      if (admins <= 1)
+        throw new BadRequestException(
+          'The last admin cannot be disabled or demoted',
+        );
     }
 
     // Only these fields: the body is not checked by the validation pipe.

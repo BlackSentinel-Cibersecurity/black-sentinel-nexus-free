@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  UnauthorizedException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
@@ -68,8 +64,12 @@ export class AuthService {
       if (!(await bcrypt.compare('Admin@123', admin.password))) continue;
       const configured = process.env.ADMIN_PASSWORD?.trim();
       const fromEnv = !!configured && configured.length >= 12;
-      const password = fromEnv ? configured : randomBytes(12).toString('base64url');
-      await this.userRepo.update(admin.id, { password: await bcrypt.hash(password, 12) });
+      const password = fromEnv
+        ? configured
+        : randomBytes(12).toString('base64url');
+      await this.userRepo.update(admin.id, {
+        password: await bcrypt.hash(password, 12),
+      });
       this.logger.warn(
         fromEnv
           ? `The published password of ${admin.email} was replaced by ADMIN_PASSWORD.`

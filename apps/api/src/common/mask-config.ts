@@ -1,4 +1,6 @@
-export function maskConfig(config: Record<string, any> | null): Record<string, any> | null {
+export function maskConfig(
+  config: Record<string, any> | null,
+): Record<string, any> | null {
   if (!config) return null;
   const masked: Record<string, any> = {};
   const sensitivePatterns = [
@@ -23,7 +25,10 @@ export function maskConfig(config: Record<string, any> | null): Record<string, a
   ];
   for (const [key, value] of Object.entries(config)) {
     const lowerKey = key.toLowerCase();
-    if (sensitivePatterns.some((p) => lowerKey.includes(p)) && typeof value === 'string') {
+    if (
+      sensitivePatterns.some((p) => lowerKey.includes(p)) &&
+      typeof value === 'string'
+    ) {
       masked[key] = '********';
     } else {
       masked[key] = value;
@@ -35,7 +40,7 @@ export function maskConfig(config: Record<string, any> | null): Record<string, a
 /** Fields sent back still masked keep the stored value. */
 export function mergeConfig(
   stored: Record<string, any> | null,
-  incoming: Record<string, any>
+  incoming: Record<string, any>,
 ): Record<string, any> {
   const merged: Record<string, any> = {};
   for (const [key, value] of Object.entries(incoming)) {

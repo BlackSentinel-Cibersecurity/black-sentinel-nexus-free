@@ -28,8 +28,11 @@ export class RateLimitGuard implements CanActivate {
       if (entry.count >= this.maxAttempts) {
         const retryAfter = Math.ceil((entry.resetAt - now) / 1000);
         throw new HttpException(
-          { message: `Too many login attempts. Retry after ${retryAfter} seconds`, retryAfter },
-          HttpStatus.TOO_MANY_REQUESTS
+          {
+            message: `Too many login attempts. Retry after ${retryAfter} seconds`,
+            retryAfter,
+          },
+          HttpStatus.TOO_MANY_REQUESTS,
         );
       }
       entry.count++;

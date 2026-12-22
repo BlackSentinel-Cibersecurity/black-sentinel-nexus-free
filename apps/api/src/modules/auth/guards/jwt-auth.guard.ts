@@ -32,7 +32,9 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     if (
       user.role === 'viewer' &&
       !['GET', 'HEAD'].includes(method) &&
-      !/^\/api\/v1\/(settings|notifications|ai|users\/[^/]+\/password)(\/|\?|$)/.test(originalUrl)
+      !/^\/api\/v1\/(settings|notifications|ai|users\/[^/]+\/password)(\/|\?|$)/.test(
+        originalUrl,
+      )
     ) {
       throw new ForbiddenException('Your account can only read');
     }
