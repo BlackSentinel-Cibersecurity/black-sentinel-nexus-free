@@ -88,7 +88,7 @@ pnpm dev
 
 ### First Sign-in
 
-- **Email**: `admin@blacksentinel.io`
+- **Email**: `admin@blacksentinel.tech`
 - **Password**: the `ADMIN_PASSWORD` in your `.env` (created by `./scripts/init-env.sh`). If you did not set one, the API creates a random password on first start and prints it **once** in its log (`docker compose logs api`).
 
 There is no published default password. Change it under Settings after you sign in.

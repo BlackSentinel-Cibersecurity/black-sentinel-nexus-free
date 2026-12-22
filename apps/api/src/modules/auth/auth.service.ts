@@ -1,7 +1,6 @@
 import {
   Injectable,
   UnauthorizedException,
-  ConflictException,
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -28,8 +27,9 @@ export class AuthService {
   // password 'Admin@123'. It now takes ADMIN_PASSWORD (12+ characters) or, when
   // that is not set, a random password printed once in this log on first start.
   private async seedAdmin() {
-    const email = process.env.ADMIN_EMAIL?.trim() || 'admin@blacksentinel.io';
-    const exists = await this.userRepo.findOne({ where: { email } });
+    await this.retirePublishedPassword();
+    const email = process.env.ADMIN_EMAIL?.trim() || 'admin@blacksentinel.tech';
+    const exists = await this.userRepo.findOne({ where: { role: 'admin' } });
     if (exists) return;
     const configured = process.env.ADMIN_PASSWORD?.trim();
     const password =
@@ -51,6 +51,29 @@ export class AuthService {
     } else {
       this.logger.warn(
         `Admin user created: ${email} / ${password}  <- shown only this once; sign in and change it under Settings.`,
+      );
+    }
+  }
+
+  /**
+   * Versions up to now created the admin with the published password
+   * 'Admin@123' (the bundled database too). It is replaced once at start.
+   */
+  private async retirePublishedPassword() {
+    const admins = await this.userRepo.find({
+      where: { role: 'admin' },
+      select: ['id', 'email', 'password'],
+    });
+    for (const admin of admins) {
+      if (!(await bcrypt.compare('Admin@123', admin.password))) continue;
+      const configured = process.env.ADMIN_PASSWORD?.trim();
+      const fromEnv = !!configured && configured.length >= 12;
+      const password = fromEnv ? configured : randomBytes(12).toString('base64url');
+      await this.userRepo.update(admin.id, { password: await bcrypt.hash(password, 12) });
+      this.logger.warn(
+        fromEnv
+          ? `The published password of ${admin.email} was replaced by ADMIN_PASSWORD.`
+          : `The published password of ${admin.email} was replaced by ${password}  <- shown only this once; sign in and change it.`,
       );
     }
   }
@@ -96,37 +119,6 @@ export class AuthService {
   // SECURITY FIX: self-registration used to accept a `role` from the request
   // body, so anyone who could reach the API could sign up as an admin. New
   // accounts are always analysts; an admin promotes them under Users.
-  async register(
-    email: string,
-    name: string,
-    password: string,
-  ): Promise<{ access_token: string; user: any }> {
-    const exists = await this.userRepo.findOne({ where: { email } });
-    if (exists) throw new ConflictException('Email already registered');
-    if (!password || password.length < 8)
-      throw new ConflictException('Password must be at least 8 characters');
-
-    const hash = await bcrypt.hash(password, 10);
-    const user = await this.userRepo.save(
-      this.userRepo.create({
-        email,
-        name,
-        password: hash,
-        role: 'analyst',
-      }),
-    );
-
-    const payload = { sub: user.id, email: user.email, role: user.role };
-    return {
-      access_token: this.jwtService.sign(payload),
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
-    };
-  }
 
   async validateUser(userId: string): Promise<User | null> {
     return this.userRepo.findOne({ where: { id: userId } });

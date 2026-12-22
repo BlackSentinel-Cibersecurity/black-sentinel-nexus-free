@@ -13,6 +13,12 @@ import { User, UserRole } from '../../database/entities/user.entity';
 export class UsersService {
   constructor(@InjectRepository(User) private userRepo: Repository<User>) {}
 
+  private checkPassword(password: unknown) {
+    if (typeof password !== 'string' || password.length < 12) {
+      throw new BadRequestException('Password must be at least 12 characters');
+    }
+  }
+
   async findAll(): Promise<any[]> {
     const users = await this.userRepo.find({ order: { createdAt: 'DESC' } });
     return users.map(({ password, ...u }) => u);
@@ -35,6 +41,7 @@ export class UsersService {
     password: string;
     role?: UserRole;
   }): Promise<any> {
+    this.checkPassword(data.password);
     // FREE VERSION: Max 3 users
     const MAX_USERS_FREE = 3;
     const totalUsers = await this.userRepo.count();
@@ -82,7 +89,15 @@ export class UsersService {
       if (exists) throw new ConflictException('Email already in use');
     }
 
-    Object.assign(user, data);
+    if (user.role === 'admin' && (data.isActive === false || (data.role && data.role !== 'admin'))) {
+      const admins = await this.userRepo.count({ where: { role: 'admin', isActive: true } });
+      if (admins <= 1) throw new BadRequestException('The last admin cannot be disabled or demoted');
+    }
+
+    // Only these fields: the body is not checked by the validation pipe.
+    for (const key of ['name', 'email', 'role', 'isActive'] as const) {
+      if (data[key] !== undefined) Object.assign(user, { [key]: data[key] });
+    }
     const saved = await this.userRepo.save(user);
     const { password, ...result } = saved;
     return result;
@@ -102,8 +117,7 @@ export class UsersService {
     const valid = await bcrypt.compare(currentPassword, user.password);
     if (!valid) throw new BadRequestException('Current password is incorrect');
 
-    if (newPassword.length < 8)
-      throw new BadRequestException('Password must be at least 8 characters');
+    this.checkPassword(newPassword);
 
     user.password = await bcrypt.hash(newPassword, 10);
     await this.userRepo.save(user);
@@ -112,6 +126,7 @@ export class UsersService {
   async resetPassword(id: string, newPassword: string): Promise<void> {
     const user = await this.userRepo.findOne({ where: { id } });
     if (!user) throw new NotFoundException('User not found');
+    this.checkPassword(newPassword);
 
     user.password = await bcrypt.hash(newPassword, 10);
     await this.userRepo.save(user);

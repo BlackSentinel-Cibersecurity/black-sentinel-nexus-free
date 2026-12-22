@@ -25,6 +25,8 @@ export interface ConnectorTemplate {
   >;
 }
 
+import { maskConfig, mergeConfig } from '../../common/mask-config';
+
 @Injectable()
 export class ConnectorsService {
   constructor(
@@ -267,37 +269,56 @@ export class ConnectorsService {
       await this.connectorRepo.save(this.connectorRepo.create(d));
   }
 
-  async findAll() {
-    return this.connectorRepo.find({
-      order: { isEnabled: 'DESC', createdAt: 'DESC' },
-    });
+  // What the browser receives never carries keys or passwords.
+  private view(c: Connector) {
+    return { ...c, config: maskConfig(c.config) };
   }
-  async findById(id: string) {
+
+  private async load(id: string): Promise<Connector> {
     const c = await this.connectorRepo.findOne({ where: { id } });
     if (!c) throw new NotFoundException('Connector not found');
     return c;
   }
+
+  async findAll() {
+    const connectors = await this.connectorRepo.find({
+      order: { isEnabled: 'DESC', createdAt: 'DESC' },
+    });
+    return connectors.map((c) => this.view(c));
+  }
+
+  async findById(id: string) {
+    return this.view(await this.load(id));
+  }
+
   async create(dto: Partial<Connector>) {
-    return this.connectorRepo.save(this.connectorRepo.create(dto));
+    const connector = this.connectorRepo.create(dto);
+    return this.view(await this.connectorRepo.save(connector));
   }
+
   async update(id: string, dto: Partial<Connector>) {
-    const c = await this.findById(id);
-    Object.assign(c, dto);
-    return this.connectorRepo.save(c);
+    const c = await this.load(id);
+    const { config, id: _id, ...rest } = dto;
+    Object.assign(c, rest);
+    if (config) {
+      c.config = mergeConfig(c.config, config);
+    }
+    return this.view(await this.connectorRepo.save(c));
   }
+
   async delete(id: string) {
-    const c = await this.findById(id);
-    await this.connectorRepo.remove(c);
+    await this.connectorRepo.remove(await this.load(id));
   }
+
   async toggle(id: string) {
-    const c = await this.findById(id);
+    const c = await this.load(id);
     c.isEnabled = !c.isEnabled;
     c.status = c.isEnabled ? 'active' : 'inactive';
-    return this.connectorRepo.save(c);
+    return this.view(await this.connectorRepo.save(c));
   }
 
   async testConnection(id: string) {
-    const c = await this.findById(id);
+    const c = await this.load(id);
     const success = c.config && Object.keys(c.config).length > 0;
     if (success) {
       c.status = 'active';
@@ -314,7 +335,7 @@ export class ConnectorsService {
       message: success
         ? 'Connection successful'
         : 'Connection failed: missing configuration',
-      connector: c,
+      connector: this.view(c),
     };
   }
 

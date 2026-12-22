@@ -23,9 +23,18 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
   // primary strategy exists to enforce. There is no legitimate case where
   // this fallback should grant access that the primary strategy denied, so
   // it's removed rather than reproduced with an extra check bolted on.
-  handleRequest(err: any, user: any) {
+  handleRequest(err: any, user: any, _info: any, context: ExecutionContext) {
     if (err || !user) {
       throw err || new UnauthorizedException();
+    }
+    // A viewer reads; the only things it may change are its own.
+    const { method, originalUrl } = context.switchToHttp().getRequest();
+    if (
+      user.role === 'viewer' &&
+      !['GET', 'HEAD'].includes(method) &&
+      !/^\/api\/v1\/(settings|notifications|ai|users\/[^/]+\/password)(\/|\?|$)/.test(originalUrl)
+    ) {
+      throw new ForbiddenException('Your account can only read');
     }
     return user;
   }
