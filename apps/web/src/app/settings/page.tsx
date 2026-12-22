@@ -188,8 +188,8 @@ export default function SettingsPage() {
       setTimeout(() => setFormError(''), 5000);
       return;
     }
-    if (passwordForm.newPassword.length < 8) {
-      setFormError('Password must be at least 8 characters');
+    if (passwordForm.newPassword.length < 12) {
+      setFormError('Password must be at least 12 characters');
       setTimeout(() => setFormError(''), 5000);
       return;
     }
@@ -206,8 +206,8 @@ export default function SettingsPage() {
   };
 
   const handleResetPassword = async () => {
-    if (resetForm.newPassword.length < 8) {
-      setFormError('Password must be at least 8 characters');
+    if (resetForm.newPassword.length < 12) {
+      setFormError('Password must be at least 12 characters');
       setTimeout(() => setFormError(''), 5000);
       return;
     }

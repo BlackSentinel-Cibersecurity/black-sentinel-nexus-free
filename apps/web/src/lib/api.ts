@@ -36,8 +36,6 @@ export const api = {
     login: (email: string, password: string) =>
       fetchAPI('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
     profile: () => fetchAPI('/api/v1/auth/profile'),
-    register: (email: string, name: string, password: string, role?: string) =>
-      fetchAPI('/api/v1/auth/register', { method: 'POST', body: JSON.stringify({ email, name, password, role }) }),
   },
   events: {
     list: (params?: any) => {

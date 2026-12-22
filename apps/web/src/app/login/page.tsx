@@ -74,7 +74,7 @@ export default function LoginPage() {
             <label className="text-xs text-gray-500 mb-1.5 block">{t('login.email')}</label>
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white text-sm focus:outline-none focus:border-[#FF6B00] focus:ring-1 focus:ring-[#FF6B00]/20 transition-all placeholder:text-gray-600"
-              placeholder="admin@blacksentinel.io" autoFocus />
+              placeholder="admin@blacksentinel.tech" autoFocus />
           </div>
           <div>
             <label className="text-xs text-gray-500 mb-1.5 block">{t('login.password')}</label>
