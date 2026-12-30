@@ -262,7 +262,7 @@ Copy `.env.example` to `apps/api/.env` and configure:
 
 ## Enterprise Features
 
-For full capabilities, contact BlackSentinel-tech@protonmail.com:
+For full capabilities, contact founders@blacksentinel.tech:
 
 - Unlimited users
 - 64 connector templates
@@ -292,7 +292,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and guidelines.
 
 - Bugs and questions: [open an issue](https://github.com/BlackSentinel-Cibersecurity/black-sentinel-nexus-free/issues) in this repository.
 - Security reports: follow [security.txt](https://blacksentinel.tech/.well-known/security.txt). Please do not open a public issue for a vulnerability.
-- Everything else: BlackSentinel-tech@protonmail.com
+- Everything else: founders@blacksentinel.tech
 
 ## License
 
